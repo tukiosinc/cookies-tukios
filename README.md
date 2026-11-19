@@ -6,18 +6,42 @@ visitor's choice to Google (Analytics and Ads) and the Facebook pixel.
 It wraps the open-source Silktide Consent Manager v2.0.1, which is kept
 unmodified in `/vendor`. Everything Tukios-specific is in `tukios-consent.js`.
 
-## Install on a site
+## Install
 
-Add this in the site's Head HTML, **above the Tukios GTM snippet**:
+### Through the Tukios GTM (current setup)
+
+Two tags in the Tukios GTM container:
+
+1. **Consent Mode (Google tags)** community template: Command `Default`, all
+   four consent types `Denied`, Wait for update `500` ms, trigger
+   **Consent Initialization - All Pages**.
+2. **Custom HTML** loader, trigger **Consent Initialization - All Pages**:
 
 ```html
-<script src="https://cdn.jsdelivr.net/gh/tazheath/cookies-tukios@v0.1.3/tukios-consent.js" data-mode="opt-in"></script>
+<script>
+(function () {
+  window.tukiosConsentConfig = { mode: 'opt-in', showIcon: false, debug: false };
+  var s = document.createElement('script');
+  s.src = 'https://cdn.jsdelivr.net/gh/tukiosinc/cookies-tukios@0/tukios-consent.js';
+  document.head.appendChild(s);
+})();
+</script>
+```
+
+GTM strips `data-` attributes, so options go in `window.tukiosConsentConfig`.
+
+### Directly in a site's Head HTML
+
+Add this **above the Tukios GTM snippet**:
+
+```html
+<script src="https://cdn.jsdelivr.net/gh/tukiosinc/cookies-tukios@0/tukios-consent.js" data-mode="opt-in"></script>
 ```
 
 - Do not add `async` or `defer`. The script has to run before GTM so Google
   sees the starting state first.
-- `@0` follows the latest `0.x` release. While testing, pin an exact tag such
-  as `@v0.1.1` so a cached copy is never served.
+- `@0` follows the latest `0.x` **release tag**, not the latest commit. While
+  testing, pin an exact tag such as `@v0.1.3`.
 
 ## Options
 
@@ -81,13 +105,16 @@ graphic inside it:
 
 ## Cookie settings link
 
-Any link to `#cookie-settings` reopens the preferences. Add one to the footer:
+Any link to `#cookie-settings` or `#cookies-settings`, or any element with
+`data-tukios-consent="open"`, reopens the preferences. The Tukios Copyright
+widget's Cookie Settings toggle uses `#cookies-settings`.
 
 ```html
-<a href="#cookie-settings">Cookie settings</a>
+<a href="#cookies-settings">Cookie settings</a>
 ```
 
-The small icon in the corner does the same thing.
+The corner icon does the same thing, but it is hidden by default
+(`showIcon: false`).
 
 ## Facebook pixel
 
@@ -145,11 +172,14 @@ On AWS, CloudFront can attach the viewer's country and region to each request,
 so the endpoint may only need to echo those headers.
 
 **3. Obituary pages.** Obituaries are served by the Tukios obituary platform,
-not DUDA, so the DUDA Head HTML does not reach them. Tested on a live site:
-the script does not load on an individual obituary page.
+not DUDA. The Tukios GTM is also on obituary pages, so the banner loads there
+and the choice carries over (tested on Sonzini).
 
-- Add the same script tag to the obituary platform's page head, above its GTM
-  snippets, with the same options the firm's DUDA site uses.
+- Known leak: the legacy Universal Analytics ID (`UA-3821886-15`) in
+  manage2 → Settings → Integrations loads above the consent script and can set
+  cookies after Reject. Remove the UA ID from Integrations.
+- Longer term: print the consent script at the very top of the obituary page
+  head so any future Integrations tag also waits for consent.
 - The saved choice is shared as long as both sides use the same hostname.
 - Those pages send a Content Security Policy in report-only mode. If it is
   ever enforced, allow the script's host, its stylesheet, and the inline style
@@ -185,6 +215,14 @@ npx serve .
 
 jsDelivr caches version aliases, so a new release can take several days to
 reach every site unless the cache is purged from jsDelivr's purge tool.
+
+Purge after each release:
+
+```
+https://purge.jsdelivr.net/gh/tukiosinc/cookies-tukios@0/tukios-consent.js
+https://purge.jsdelivr.net/gh/tukiosinc/cookies-tukios@0/vendor/silktide-consent-manager.js
+https://purge.jsdelivr.net/gh/tukiosinc/cookies-tukios@0/vendor/silktide-consent-manager.css
+```
 
 ## Checks on a real site
 
