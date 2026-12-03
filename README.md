@@ -130,6 +130,8 @@ this script. Its owner has to add a consent condition in that container.
 - **Google tags in every GTM container on the page**, through Google Consent
   Mode v2. This includes containers added by firms and marketing companies.
 - **The Facebook pixel**, when it is loaded through `data-fb-pixel`.
+- - **The GA4 tag in manage2 Integrations on obituary pages**, because it waits
+  for `load` before sending its page view.
 
 It does not control chat widgets, iframes, or other pixels pasted into a
 site's HTML.
@@ -175,11 +177,12 @@ so the endpoint may only need to echo those headers.
 not DUDA. The Tukios GTM is also on obituary pages, so the banner loads there
 and the choice carries over (tested on Sonzini).
 
-- Known leak: the legacy Universal Analytics ID (`UA-3821886-15`) in
-  manage2 → Settings → Integrations loads above the consent script and can set
-  cookies after Reject. Remove the UA ID from Integrations.
-- Longer term: print the consent script at the very top of the obituary page
-  head so any future Integrations tag also waits for consent.
+- The GA4 tag in manage2 → Settings → Integrations runs above GTM, before this
+  script sets consent. It uses `send_page_view: false` and sends its page view
+  on `load`, after consent is set. That matches DUDA's GA4 setup. Any new tag
+  added to Integrations needs the same pattern, or it fires before consent.
+- Keep the GTM loader on **Consent Initialization - All Pages**. The obituary
+  page view relies on this script running before the page finishes loading.
 - The saved choice is shared as long as both sides use the same hostname.
 - Those pages send a Content Security Policy in report-only mode. If it is
   ever enforced, allow the script's host, its stylesheet, and the inline style
